@@ -1,0 +1,35 @@
+name: Atualizar Edição Diária (07h00 BRT)
+
+on:
+  schedule:
+    - cron: '0 10 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-edition:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Coletar notícias e gerar edicao_atual.json
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python3 fetch_and_build.py
+      - name: Publicar atualização no repositório
+        run: |
+          git config user.name "Observador Diario Bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add edicao_atual.json
+          if git diff --cached --quiet; then
+            echo "Sem alterações para publicar."
+          else
+            git commit -m "Boletim diário automático $(date -u +'%Y-%m-%d')"
+            git push
+          fi
